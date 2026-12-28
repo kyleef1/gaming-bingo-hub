@@ -19,8 +19,13 @@ let boardState = Array.from({length:25},()=>[]);
 let selectedGame = null;
 let boardGoals = Array.from({length:25},(_,i)=>`Goal ${i+1}`);
 let revision = 0;
+let boardCreatedAt = null;
 function publish() {
-    io.emit('state', {players:[...players.values()].map(({token,...p})=>p), claims:boardState, gameId:selectedGame, goals:boardGoals, revision});
+    io.emit('state', {
+        players:[...players.values()].map(({token,...p})=>p),
+        claims:boardState, gameId:selectedGame, goals:boardGoals, revision,
+        boardCreatedAt, serverNow:Date.now()
+    });
 }
 function active(id) { return [...io.sockets.sockets.values()].some(s=>s.data.playerId===id); }
 io.on('connection', socket => {
@@ -62,6 +67,7 @@ io.on('connection', socket => {
         const game=games.find(g=>g.id===data.gameId); if(!game)return;
         if(boardState.some(c=>c.length) && data.confirmed!==true) {socket.emit('notice','Confirm the reset before generating.');return;}
         const goals=generateBoard(game);
+        boardCreatedAt=Date.now();
         selectedGame=game.id; boardGoals=goals; boardState=Array.from({length:25},()=>[]); revision++;
         for(const [id,p] of players) if(!p.online) players.delete(id);
         publish();

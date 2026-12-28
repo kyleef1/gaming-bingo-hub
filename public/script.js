@@ -16,6 +16,24 @@ function getToken(){
     } catch { return null; }
 }
 let myId=null, colors={}, state=null;
+let timerTimeout;
+function syncTimer({boardCreatedAt, serverNow}){
+    clearTimeout(timerTimeout);
+    if(boardCreatedAt == null){
+        $('timer').textContent='00:00:00';
+        return;
+    }
+    // Anchor server elapsed time to the local monotonic clock.
+    const start=performance.now() - (serverNow - boardCreatedAt);
+    function tick(){
+        const elapsed=Math.max(0, performance.now() - start);
+        const seconds=Math.floor(elapsed / 1000);
+        $('timer').textContent=[Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+            .map(value=>String(value).padStart(2,'0')).join(':');
+        timerTimeout=setTimeout(tick, 1000 - elapsed % 1000);
+    }
+    tick();
+}
 let gameNames = {};
 const highlightKey='bingo-highlights';
 let highlightBoard=null, highlights=new Set();
@@ -167,7 +185,12 @@ socket.on('gameList', games => {
 });
 
 socket.on('gameList',games=>{ $('game-select').replaceChildren(); games.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=`${g.name} (${g.platform})`;$('game-select').append(o);}); });
-socket.on('state',data=>{if(data.revision!==state?.revision && data.gameId) $('game-select').value=data.gameId; state=data;render();});
+socket.on('state',data=>{
+    if(data.revision!==state?.revision && data.gameId) $('game-select').value=data.gameId;
+    state=data;
+    syncTimer(data);
+    render();
+});
 $('name-form').onsubmit=e=>{e.preventDefault();socket.emit('rename',$('player-name').value);$('player-name').blur();};
 $('generate-board').onclick=()=>{if(!state)return;const confirmed=state.claims.some(c=>c.length);if(confirmed&&!confirm('Generate a new board and reset everyone’s progress?'))return;socket.emit('generateBoard',{gameId:$('game-select').value,revision:state.revision,confirmed});};
 
