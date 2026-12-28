@@ -9,6 +9,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const PORT = 3000;
+const os = require('os');
 app.use(express.static(path.join(__dirname, 'public')));
 const gamesDirectory = path.join(__dirname, 'games');
 const games = fs.readdirSync(gamesDirectory).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(gamesDirectory,f),'utf8')));
@@ -70,4 +71,22 @@ io.on('connection', socket => {
         if(p) {p.online=active(p.id); publish();}
     });
 });
-server.listen(PORT,'0.0.0.0',()=>console.log(`Bingo server running on port ${PORT}`));
+server.listen(PORT, '0.0.0.0', () => {
+    console.log('\n========================================');
+    console.log('         GAMING BINGO HUB');
+    console.log('========================================');
+
+    console.log(`\nHost: http://localhost:${PORT}`);
+    console.log('\nMultiplayer join links:');
+
+    for (const [name, addresses] of Object.entries(os.networkInterfaces())) {
+        for (const address of addresses) {
+            if (address.family === 'IPv4' && !address.internal) {
+                console.log(`  ${name}: http://${address.address}:${PORT}`);
+            }
+        }
+    }
+
+    console.log('\nPlayers must be on the same network.');
+    console.log('========================================\n');
+});
