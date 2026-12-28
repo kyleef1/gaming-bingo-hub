@@ -17,20 +17,113 @@ function getToken(){
 }
 let myId=null, colors={}, state=null;
 let gameNames = {};
+const highlightKey='bingo-highlights';
+let highlightBoard=null, highlights=new Set();
+
+function loadHighlights(){
+    // Player UUIDs are renewed on server restart, when revisions start over.
+    const board=myId+':'+state.revision;
+    if(board===highlightBoard)return;
+    cancelLongPress();
+    highlightBoard=board;
+    highlights.clear();
+    try {
+        const saved=JSON.parse(localStorage.getItem(highlightKey));
+        if(saved?.board===board && Array.isArray(saved.indices)){
+            highlights=new Set(saved.indices.filter(i=>Number.isInteger(i) && i>=0 && i<squares.length));
+        } else {
+            localStorage.removeItem(highlightKey);
+        }
+    } catch {} // Keep highlighting usable when storage is unavailable.
+}
+
+function saveHighlights(){
+    try {
+        localStorage.setItem(highlightKey,JSON.stringify({board:highlightBoard,indices:[...highlights]}));
+    } catch {}
+}
+
+function toggleHighlight(index){
+    const b=squares[index];
+    if(b.disabled || state.claims[index].includes(myId))return;
+    if(highlights.has(index)) highlights.delete(index);
+    else highlights.add(index);
+    b.classList.toggle('highlighted',highlights.has(index));
+    saveHighlights();
+}
+
+let press=null;
+function cancelLongPress(){
+    if(!press)return;
+    clearTimeout(press.timer);
+    press=null;
+}
+window.addEventListener('scroll',cancelLongPress,true);
+document.addEventListener('pointerdown',cancelLongPress,true);
+
 const squares=Array.from({length:25},(_,index)=>{
     const b=document.createElement('button'); b.className='square'; b.textContent=`Goal ${index+1}`; b.disabled=true;
-    b.onclick=()=>socket.emit('toggleSquare',{index,revision:state?.revision}); $('board').append(b); return b;
+    let touch=false, held=false;
+    b.onselectstart=e=>e.preventDefault();
+    b.onpointerdown=e=>{
+        touch=e.pointerType==='touch';
+        held=false;
+        if(!touch || !e.isPrimary || b.disabled)return;
+        // Suppress compatibility mouse events. touch-action still allows native scrolling.
+        e.preventDefault();
+        b.setPointerCapture(e.pointerId);
+        const timer=setTimeout(()=>{
+            press=null;
+            held=true;
+            toggleHighlight(index);
+        },500);
+        press={timer,id:e.pointerId,x:e.clientX,y:e.clientY};
+    };
+    b.onpointermove=e=>{
+        if(press?.id===e.pointerId && Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){
+            cancelLongPress();
+        }
+    };
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+        if(press?.id===e.pointerId)cancelLongPress();
+    };
+    b.oncontextmenu=e=>{
+        e.preventDefault();
+        // Touch browsers can also fire contextmenu during a long-press.
+        if(!touch && e.pointerType!=='touch')toggleHighlight(index);
+    };
+    b.onclick=e=>{
+        // Ignore the release click until the next pointerdown. Keep keyboard activation.
+        if(held && (e.detail!==0 || e.pointerType==='touch'))return;
+        socket.emit('toggleSquare',{index,revision:state?.revision});
+    };
+    $('board').append(b); return b;
 });
 function render(){
     if(!state)return;
 $('board-title').textContent =
     gameNames[state.gameId] || 'Select a Game';
     const me=state.players.find(p=>p.id===myId), ready=!!me && socket.connected;
+    if(me){
+        loadHighlights();
+        // Only discard highlights after the server confirms our claim.
+        let changed=false;
+        for(const i of highlights){
+            if(state.claims[i].includes(myId)){
+                highlights.delete(i);
+                changed=true;
+            }
+        }
+        if(changed)saveHighlights();
+        $('board').style.setProperty('--highlight-color',colors[me.color]);
+    }
+    if(!ready)cancelLongPress();
     const counts=Object.fromEntries(state.players.map(p=>[p.id,0]));
     const byId=new Map(state.players.map(p=>[p.id,p]));
     state.claims.forEach((claims,i)=>{
         const cs=claims.filter(id=>byId.has(id)); cs.forEach(id=>counts[id]++);
         const b=squares[i]; b.textContent=state.goals[i]; b.disabled=!ready || !state.gameId;
+        b.classList.toggle('highlighted',!!me && highlights.has(i));
         const shades=cs.map(id=>colors[byId.get(id).color] || '#555');
         b.style.background=shades.length===0?'':shades.length===1?shades[0]:`linear-gradient(135deg, ${shades.map((c,j)=>`${c} ${j*100/shades.length}% ${(j+1)*100/shades.length}%`).join(', ')})`;
         b.setAttribute('aria-pressed',String(cs.includes(myId))); b.title=cs.map(id=>byId.get(id).name).join(', ');
