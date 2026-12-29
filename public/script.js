@@ -80,17 +80,21 @@ window.addEventListener('scroll',cancelLongPress,true);
 document.addEventListener('pointerdown',cancelLongPress,true);
 
 function createSquare(_,index){
-    const b=document.createElement('button'); b.className='square'; b.textContent=`Goal ${index+1}`; b.disabled=true;
+    const b=document.createElement('button'); b.className='square'; b.disabled=true;
+    const {revision, boardSize}=state;
+    const current=()=>squares[index]===b && !b.disabled;
     let touch=false, held=false;
     b.onselectstart=e=>e.preventDefault();
     b.onpointerdown=e=>{
+        if(!current())return;
         touch=e.pointerType==='touch';
         held=false;
-        if(!touch || !e.isPrimary || b.disabled)return;
+        if(!touch || !e.isPrimary)return;
         // Suppress compatibility mouse events. touch-action still allows native scrolling.
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
         const timer=setTimeout(()=>{
+            if(!current() || press?.timer!==timer)return;
             press=null;
             held=true;
             toggleHighlight(index);
@@ -98,38 +102,37 @@ function createSquare(_,index){
         press={timer,id:e.pointerId,x:e.clientX,y:e.clientY};
     };
     b.onpointermove=e=>{
-        if(press?.id===e.pointerId && Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){
+        if(current() && press?.id===e.pointerId && Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){
             cancelLongPress();
         }
     };
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
-        if(press?.id===e.pointerId)cancelLongPress();
+        if(current() && press?.id===e.pointerId)cancelLongPress();
     };
     b.oncontextmenu=e=>{
         e.preventDefault();
         // Touch browsers can also fire contextmenu during a long-press.
-        if(!touch && e.pointerType!=='touch')toggleHighlight(index);
+        if(current() && !touch && e.pointerType!=='touch')toggleHighlight(index);
     };
     b.onclick=e=>{
+        if(!current())return;
         // Ignore the release click until the next pointerdown. Keep keyboard activation.
         if(held && (e.detail!==0 || e.pointerType==='touch'))return;
         const owners=state?.claims[index];
         if(state?.mode==='lockout' && owners.length && !owners.includes(myId))return;
-        socket.emit('toggleSquare',{index,revision:state?.revision});
+        socket.emit('toggleSquare',{index,revision,boardSize});
     };
     return b;
 }
 let squares=[];
-function resizeBoard(length){
+function rebuildBoard(){
     cancelLongPress();
-    squares=Array.from({length},createSquare);
+    squares=Array.from({length:state.boardSize ** 2},createSquare);
     $('board').replaceChildren(...squares);
-    $('board').style.setProperty('--columns',Math.ceil(Math.sqrt(length)));
+    $('board').style.setProperty('--columns',state.boardSize);
 }
-resizeBoard(25);
 function render(){
     if(!state)return;
-    if(squares.length!==state.claims.length)resizeBoard(state.claims.length);
     $('active-mode').textContent=state.gameId ? 'Active mode: '+(state.mode==='lockout'?'Lockout':'Standard') : '';
 $('board-title').textContent =
     gameNames[state.gameId] || 'Select a Game';
@@ -151,7 +154,7 @@ $('board-title').textContent =
     const byId=new Map(state.players.map(p=>[p.id,p]));
     state.claims.forEach((claims,i)=>{
         const cs=claims.filter(id=>byId.has(id));
-        const b=squares[i]; b.textContent=state.goals[i]; b.disabled=!ready || !state.gameId;
+        const b=squares[i]; b.textContent=state.goals[i] ?? ''; b.disabled=!ready || !state.gameId;
         b.classList.toggle('highlighted',!!me && highlights.has(i));
         const shades=cs.map(id=>colors[byId.get(id).color] || '#555');
         b.style.background=shades.length===0?'':shades.length===1?shades[0]:`linear-gradient(135deg, ${shades.map((c,j)=>`${c} ${j*100/shades.length}% ${(j+1)*100/shades.length}%`).join(', ')})`;
@@ -200,9 +203,17 @@ socket.on('gameList', games => {
 });
 
 socket.on('gameList',games=>{ $('game-select').replaceChildren(); games.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=`${g.name} (${g.platform})`;$('game-select').append(o);}); });
+socket.on('notice',message=>{ $('notice').textContent=message; });
 socket.on('state',data=>{
-    if(data.revision!==state?.revision && data.gameId) $('game-select').value=data.gameId;
+    $('notice').textContent='';
+    // A new revision replaces even same-size buttons so a release can't claim the next board.
+    const changed=data.revision!==state?.revision || data.boardSize!==state?.boardSize ||
+        data.boardCreatedAt!==state?.boardCreatedAt;
     state=data;
+    if(changed){
+        rebuildBoard();
+        if(data.gameId) $('game-select').value=data.gameId;
+    }
     syncTimer(data);
     render();
 });

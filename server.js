@@ -15,12 +15,17 @@ const gamesDirectory = path.join(__dirname, 'games');
 const games = fs.readdirSync(gamesDirectory).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(gamesDirectory,f),'utf8')));
 const colors = {blue:'#3478c7',red:'#c74444',green:'#32935c',yellow:'#a48024',purple:'#8054bd',pink:'#b64c83',orange:'#b96928',cyan:'#23858e',white:'#777d87',grey:'#4c5361'};
 const players = new Map();
-let selectedGame = null;
-let boardGoals = Array.from({length:25},(_,i)=>`Goal ${i+1}`);
-let boardState = boardGoals.map(()=>[]);
-let mode = 'standard';
-let revision = 0;
-let boardCreatedAt = null;
+// Only the existing generator can supply boards in this stage.
+const DEFAULT_BOARD_SIZE = 5;
+const supportedSizes = new Set([DEFAULT_BOARD_SIZE]);
+function emptyClaims(size) {
+    return Array.from({length:size ** 2},()=>[]);
+}
+let board = {
+    boardSize:DEFAULT_BOARD_SIZE, claims:emptyClaims(DEFAULT_BOARD_SIZE),
+    goals:Array(DEFAULT_BOARD_SIZE ** 2).fill(null), gameId:null,
+    mode:'standard', revision:0, boardCreatedAt:null
+};
 function lockoutResult(roster, remaining) {
     if(roster.length < 2) return null;
     const [leader, runnerUp] = [...roster].sort((a,b)=>b.score-a.score);
@@ -32,16 +37,14 @@ function publish() {
     // Keep offline players in contention until the next board.
     const scores = new Map([...players.keys()].map(id=>[id,0]));
     let remaining = 0;
-    for(const claims of boardState) {
+    for(const claims of board.claims) {
         if(!claims.length) remaining++;
         for(const id of claims) scores.set(id, scores.get(id)+1);
     }
     const roster = [...players.values()].map(({token,...p})=>({...p, score:scores.get(p.id)}));
     io.emit('state', {
-        players:roster, mode,
-        result:mode==='lockout' ? lockoutResult(roster, remaining) : null,
-        claims:boardState, gameId:selectedGame, goals:boardGoals, revision,
-        boardCreatedAt, serverNow:Date.now()
+        ...board, players:roster, serverNow:Date.now(),
+        result:board.mode==='lockout' ? lockoutResult(roster, remaining) : null
     });
 }
 function active(id) { return [...io.sockets.sockets.values()].some(s=>s.data.playerId===id); }
@@ -75,21 +78,31 @@ io.on('connection', socket => {
     });
     socket.on('toggleSquare', data=>{
         const id=socket.data.playerId;
-        if(!players.has(id) || !selectedGame || !data || data.revision!==revision || !Number.isInteger(data.index) || data.index<0 || data.index>=boardState.length) return;
-        const claims=boardState[data.index];
-        if(mode==='lockout' && claims.length && claims[0]!==id) return;
-        boardState[data.index]=claims.includes(id)?claims.filter(x=>x!==id):[...claims,id]; publish();
+        if(!players.has(id) || !board.gameId || data?.revision!==board.revision) return;
+        const {index, boardSize=board.boardSize}=data;
+        if(boardSize!==board.boardSize || !Number.isInteger(index) || index<0 || index>=board.claims.length) return;
+        const claims=board.claims[index];
+        if(board.mode==='lockout' && claims.length && claims[0]!==id) return;
+        board.claims[index]=claims.includes(id)?claims.filter(x=>x!==id):[...claims,id];
+        publish();
     });
     socket.on('generateBoard', data=>{
-        if(!players.has(socket.data.playerId) || !data || data.revision!==revision) return;
+        if(!players.has(socket.data.playerId) || data?.revision!==board.revision) return;
         const game=games.find(g=>g.id===data.gameId); if(!game)return;
-        const {mode:nextMode='standard'}=data;
-        if(nextMode!=='standard' && nextMode!=='lockout') return;
-        if(boardState.some(c=>c.length) && data.confirmed!==true) {socket.emit('notice','Confirm the reset before generating.');return;}
+        const {mode='standard', boardSize=DEFAULT_BOARD_SIZE}=data;
+        if(!supportedSizes.has(boardSize) || (mode!=='standard' && mode!=='lockout')) return;
+        if(board.claims.some(c=>c.length) && data.confirmed!==true) {socket.emit('notice','Confirm the reset before generating.');return;}
         const goals=generateBoard(game);
-        boardCreatedAt=Date.now();
-        mode=nextMode;
-        selectedGame=game.id; boardGoals=goals; boardState=goals.map(()=>[]); revision++;
+        const pool=new Set(game.goals.map(goal=>goal.name));
+        if(!Array.isArray(goals) || goals.length!==boardSize ** 2 ||
+            ![...goals].every(name=>typeof name==='string' && name.trim() && pool.has(name))) {
+            socket.emit('notice','Could not generate a complete board from this game.');
+            return;
+        }
+        board={
+            boardSize, goals, claims:emptyClaims(boardSize), gameId:game.id, mode,
+            revision:board.revision+1, boardCreatedAt:Date.now()
+        };
         for(const [id,p] of players) if(!p.online) players.delete(id);
         publish();
     });
