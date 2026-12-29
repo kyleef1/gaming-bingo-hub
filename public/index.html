@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gaming Bingo Hub</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
     <main class="workspace">
         <section class="board-panel" aria-label="Bingo board">
             <h1 id="board-title">Select a Game</h1>
             <span id="progress" hidden></span>
-            <div id="board"></div>
+            <div id="board-viewport"><div id="board"></div></div>
         </section>
         <aside class="sidebar" aria-label="Game controls">
             <section class="panel timer-panel">
@@ -34,20 +34,33 @@
                 <p id="notice" role="status"></p>
             </section>
             <section class="panel" id="game-controls">
-                <h2>Game</h2>
+                <h2>Game · Next board</h2>
                 <label for="game-select">Select game</label>
                 <select id="game-select"></select>
-                <label for="game-mode">Game Mode (next board)</label>
+                <label for="game-mode">Game Mode</label>
                 <select id="game-mode">
                     <option value="standard">Standard</option>
                     <option value="lockout">Lockout</option>
                 </select>
-                <button id="generate-board" type="button">Generate Board</button>
+                <label for="board-size">Board Size</label>
+                <select id="board-size">
+                    <option value="3">3×3</option>
+                    <option value="4">4×4</option>
+                    <option value="5" selected>5×5</option>
+                    <option value="6">6×6</option>
+                </select>
+                <label for="difficulty">Difficulty</label>
+                <select id="difficulty">
+                    <option value="easy">Easy / Quick</option>
+                    <option value="medium" selected>Medium / Balanced</option>
+                    <option value="hard">Hard / Long</option>
+                </select>
+                <button id="generate-board" type="button" disabled>Generate Board</button>
             </section>
             <div id="connection" role="status">Disconnected</div>
         </aside>
     </main>
     <script src="/socket.io/socket.io.js"></script>
-    <script src="script.js?v=5"></script>
+    <script src="script.js?v=6"></script>
 </body>
 </html>

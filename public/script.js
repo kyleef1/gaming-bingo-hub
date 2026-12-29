@@ -83,12 +83,12 @@ function createSquare(_,index){
     const b=document.createElement('button'); b.className='square'; b.disabled=true;
     const {revision, boardSize}=state;
     const current=()=>squares[index]===b && !b.disabled;
-    let touch=false, held=false;
+    let touch=false, pointerStarted=false;
     b.onselectstart=e=>e.preventDefault();
     b.onpointerdown=e=>{
         if(!current())return;
         touch=e.pointerType==='touch';
-        held=false;
+        pointerStarted=true;
         if(!touch || !e.isPrimary)return;
         // Suppress compatibility mouse events. touch-action still allows native scrolling.
         e.preventDefault();
@@ -96,7 +96,7 @@ function createSquare(_,index){
         const timer=setTimeout(()=>{
             if(!current() || press?.timer!==timer)return;
             press=null;
-            held=true;
+            pointerStarted=false;
             toggleHighlight(index);
         },500);
         press={timer,id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -116,8 +116,10 @@ function createSquare(_,index){
     };
     b.onclick=e=>{
         if(!current())return;
-        // Ignore the release click until the next pointerdown. Keep keyboard activation.
-        if(held && (e.detail!==0 || e.pointerType==='touch'))return;
+        // Touch releases may be retargeted to a replacement board. Keyboard clicks
+        // have no preceding pointerdown and must still work.
+        if((e.detail!==0 || e.pointerType==='touch') && !pointerStarted)return;
+        pointerStarted=false;
         const owners=state?.claims[index];
         if(state?.mode==='lockout' && owners.length && !owners.includes(myId))return;
         socket.emit('toggleSquare',{index,revision,boardSize});
@@ -130,12 +132,27 @@ function rebuildBoard(){
     squares=Array.from({length:state.boardSize ** 2},createSquare);
     $('board').replaceChildren(...squares);
     $('board').style.setProperty('--columns',state.boardSize);
+    $('board-viewport').scrollLeft=0;
 }
+// Preserve a readable font and expand only boards whose labels need more room.
+function fitBoard(){
+    if(!squares.length)return;
+    const board=$('board');
+    board.style.minWidth='';
+    const width=board.clientWidth;
+    for(let extra=0;extra<64;extra+=4){
+        if(!squares.some(b=>b.scrollHeight>b.clientHeight))break;
+        board.style.minWidth=(width+(extra+4)*state.boardSize)+'px';
+    }
+}
+window.addEventListener('resize',fitBoard);
 function render(){
     if(!state)return;
-    $('active-mode').textContent=state.gameId ? 'Active mode: '+(state.mode==='lockout'?'Lockout':'Standard') : '';
-$('board-title').textContent =
-    gameNames[state.gameId] || 'Select a Game';
+    const mode=state.mode==='lockout'?'Lockout':'Standard';
+    const difficulty={easy:'Easy',medium:'Medium',hard:'Hard'}[state.difficulty];
+    $('active-mode').textContent=state.gameId ?
+        `Active: ${mode} · ${state.boardSize}×${state.boardSize} · ${difficulty}` : '';
+    $('board-title').textContent=gameNames[state.gameId] || 'Select a Game';
     const me=state.players.find(p=>p.id===myId), ready=!!me && socket.connected;
     if(me){
         loadHighlights();
@@ -186,6 +203,7 @@ socket.on('identity',data=>{myId=data.id; token=data.token; try{localStorage.set
 socket.on('palette',data=>{colors=data;render();});
 
 socket.on('gameList', games => {
+    const selected=$('game-select').value;
     gameNames = Object.fromEntries(
         games.map(g => [g.id, g.name])
     );
@@ -198,11 +216,11 @@ socket.on('gameList', games => {
         o.textContent = `${g.name} (${g.platform})`;
         $('game-select').append(o);
     });
+    if(gameNames[selected]) $('game-select').value=selected;
 
     render();
 });
 
-socket.on('gameList',games=>{ $('game-select').replaceChildren(); games.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=`${g.name} (${g.platform})`;$('game-select').append(o);}); });
 socket.on('notice',message=>{ $('notice').textContent=message; });
 socket.on('state',data=>{
     $('notice').textContent='';
@@ -216,6 +234,7 @@ socket.on('state',data=>{
     }
     syncTimer(data);
     render();
+    if(changed)fitBoard();
 });
 $('name-form').onsubmit=e=>{e.preventDefault();socket.emit('rename',$('player-name').value);$('player-name').blur();};
 $('generate-board').onclick=()=>{
@@ -223,7 +242,9 @@ $('generate-board').onclick=()=>{
     const confirmed=state.claims.some(c=>c.length);
     if(confirmed&&!confirm('Generate a new board and reset everyone’s progress?'))return;
     socket.emit('generateBoard',{
-        gameId:$('game-select').value, mode:$('game-mode').value, revision:state.revision, confirmed
+        gameId:$('game-select').value, mode:$('game-mode').value,
+        boardSize:Number($('board-size').value), difficulty:$('difficulty').value,
+        revision:state.revision, confirmed
     });
 };
 

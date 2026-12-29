@@ -4,7 +4,7 @@ const { Server } = require('socket.io');
 const path = require('path');
 const fs = require('fs');
 const { randomUUID } = require('crypto');
-const { generateBoard } = require('./generator');
+const generator = require('./generator');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
@@ -15,16 +15,16 @@ const gamesDirectory = path.join(__dirname, 'games');
 const games = fs.readdirSync(gamesDirectory).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(gamesDirectory,f),'utf8')));
 const colors = {blue:'#3478c7',red:'#c74444',green:'#32935c',yellow:'#a48024',purple:'#8054bd',pink:'#b64c83',orange:'#b96928',cyan:'#23858e',white:'#777d87',grey:'#4c5361'};
 const players = new Map();
-// Only the existing generator can supply boards in this stage.
 const DEFAULT_BOARD_SIZE = 5;
-const supportedSizes = new Set([DEFAULT_BOARD_SIZE]);
+const supportedSizes = new Set([3,4,5,6]);
+const difficultyRanges = new Map([['easy',[1,15]],['medium',[1,25]],['hard',[11,25]]]);
 function emptyClaims(size) {
     return Array.from({length:size ** 2},()=>[]);
 }
 let board = {
     boardSize:DEFAULT_BOARD_SIZE, claims:emptyClaims(DEFAULT_BOARD_SIZE),
     goals:Array(DEFAULT_BOARD_SIZE ** 2).fill(null), gameId:null,
-    mode:'standard', revision:0, boardCreatedAt:null
+    mode:'standard', difficulty:'medium', revision:0, boardCreatedAt:null
 };
 function lockoutResult(roster, remaining) {
     if(roster.length < 2) return null;
@@ -89,25 +89,29 @@ io.on('connection', socket => {
     socket.on('generateBoard', data=>{
         if(!players.has(socket.data.playerId) || data?.revision!==board.revision) return;
         const game=games.find(g=>g.id===data.gameId); if(!game)return;
-        const {mode='standard', boardSize=DEFAULT_BOARD_SIZE}=data;
-        if(!supportedSizes.has(boardSize) || (mode!=='standard' && mode!=='lockout')) return;
+        const {mode='standard', boardSize=DEFAULT_BOARD_SIZE, difficulty='medium'}=data;
+        if(!supportedSizes.has(boardSize) || !difficultyRanges.has(difficulty) ||
+            (mode!=='standard' && mode!=='lockout')) return;
         if(board.claims.some(c=>c.length) && data.confirmed!==true) {socket.emit('notice','Confirm the reset before generating.');return;}
         let goals;
         try {
-            goals=generateBoard(game, boardSize);
+            goals=generator.generateBoard(game, boardSize, difficulty);
         } catch(error) {
             console.error('Board generation failed:',error.message);
             socket.emit('notice','Could not generate a complete board from this game.');
             return;
         }
-        const pool=new Set(game.goals.map(goal=>goal.name));
+        const [min,max]=difficultyRanges.get(difficulty);
+        const pool=new Set(game.goals.filter(g=>Number.isInteger(g.difficulty) &&
+            g.difficulty>=min && g.difficulty<=max).map(g=>g.name));
         if(!Array.isArray(goals) || goals.length!==boardSize ** 2 ||
+            new Set(goals).size!==goals.length ||
             ![...goals].every(name=>typeof name==='string' && name.trim() && pool.has(name))) {
             socket.emit('notice','Could not generate a complete board from this game.');
             return;
         }
         board={
-            boardSize, goals, claims:emptyClaims(boardSize), gameId:game.id, mode,
+            boardSize, difficulty, goals, claims:emptyClaims(boardSize), gameId:game.id, mode,
             revision:board.revision+1, boardCreatedAt:Date.now()
         };
         for(const [id,p] of players) if(!p.online) players.delete(id);
@@ -118,7 +122,8 @@ io.on('connection', socket => {
         if(p) {p.online=active(p.id); publish();}
     });
 });
-server.listen(PORT, '0.0.0.0', () => {
+module.exports = {server, io};
+if(require.main===module) server.listen(PORT, '0.0.0.0', () => {
     console.log('\n========================================');
     console.log('         GAMING BINGO HUB');
     console.log('========================================');
