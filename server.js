@@ -92,7 +92,14 @@ io.on('connection', socket => {
         const {mode='standard', boardSize=DEFAULT_BOARD_SIZE}=data;
         if(!supportedSizes.has(boardSize) || (mode!=='standard' && mode!=='lockout')) return;
         if(board.claims.some(c=>c.length) && data.confirmed!==true) {socket.emit('notice','Confirm the reset before generating.');return;}
-        const goals=generateBoard(game);
+        let goals;
+        try {
+            goals=generateBoard(game, boardSize);
+        } catch(error) {
+            console.error('Board generation failed:',error.message);
+            socket.emit('notice','Could not generate a complete board from this game.');
+            return;
+        }
         const pool=new Set(game.goals.map(goal=>goal.name));
         if(!Array.isArray(goals) || goals.length!==boardSize ** 2 ||
             ![...goals].every(name=>typeof name==='string' && name.trim() && pool.has(name))) {
