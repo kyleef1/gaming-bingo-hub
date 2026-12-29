@@ -94,6 +94,18 @@ const squares = {
     ]
 };
 
+// Offsets from the profile minimum. Choose floor or ceil of 14*(rank-1)/(n²-1)
+// together, so opposite ranks sum to 14 and every line sums to 7*n.
+// For size 5 each rank is 5*high+low+1. Both digits occur once per line,
+// so 3*high + [0,1,1,1,2][low] stays balanced for every shuffle.
+const narrowOffsets = {
+    3: [0,2,4,5,7,9,10,12,14],
+    4: [0,1,2,3,4,4,5,7,7,9,10,10,11,12,13,14],
+    5: Array.from({length:25}, (_,i)=>3*Math.floor(i/5)+[0,1,1,1,2][i%5]),
+    6: [0,0,1,1,2,2,3,3,3,3,4,5,5,5,6,6,6,7,
+        7,8,8,8,9,9,9,10,11,11,11,11,12,12,13,13,14,14]
+};
+
 function magicLayout(size) {
     // Apply the same permutation to both axes, keeping opposite indices paired.
     // This preserves both diagonals as well as all row and column sums.
@@ -111,22 +123,21 @@ function magicLayout(size) {
         const y = order[Math.floor(i/size)];
         const x = order[reflect ? size-1-i%size : i%size];
         const rank = squares[size][transpose ? x*size+y : y*size+x];
-        const tier = 1 + Math.round(24*(rank-1)/(size*size-1));
-        return complement ? 26-tier : tier;
+        return complement ? size*size+1-rank : rank;
     });
 }
 
 // Reserve exact matches first. For each shortage, choose the closest available
 // tier, breaking distance ties by the change in squared line and board errors.
-function fillShortages(layout, tiers, size) {
+function fillShortages(layout, tiers, size, target) {
     const available = tiers.map(tier=>tier.length);
     const missing = [];
     layout.forEach((tier,i)=>{
         if(available[tier]>0) available[tier]--;
         else missing.push(i);
     });
-    if(!missing.length) return;
-    const errors = Array(2*size+2).fill(-13*size);
+    if(!missing.length) return 0;
+    const errors = Array(2*size+2).fill(-target*size);
     const linesByCell = layout.map((tier,i)=>{
         const row = Math.floor(i/size), col = i%size;
         const lines = [row,size+col];
@@ -155,25 +166,53 @@ function fillShortages(layout, tiers, size) {
         available[best]--;
         layout[i] = best;
     }
+    return missing.length;
 }
 
-function generateBoard(game, size = 5) {
+const profiles = {easy:[1,15], medium:[1,25], hard:[11,25]};
+
+function generateBoard(game, size = 5, difficulty = 'medium', stats) {
     if(![3,4,5,6].includes(size)) throw new RangeError('Unsupported board size');
+    if(typeof difficulty!=='string' || !Object.hasOwn(profiles,difficulty)) {
+        throw new RangeError('Unsupported difficulty. Use easy, medium or hard.');
+    }
+    const [min,max] = profiles[difficulty];
     const tiers = Array.from({length:26},()=>[]);
     const names = new Set();
     for(const goal of game.goals) {
-        if(!Number.isInteger(goal?.difficulty) || goal.difficulty<1 || goal.difficulty>25 ||
+        if(!Number.isInteger(goal?.difficulty) || goal.difficulty<min || goal.difficulty>max ||
             typeof goal.name!=='string' || !goal.name.trim() || names.has(goal.name)) continue;
         names.add(goal.name);
         tiers[goal.difficulty].push(goal);
     }
-    if(names.size<size*size) throw new Error('Insufficient unique objectives for board size '+size);
+    if(names.size<size*size) {
+        throw new Error(`Insufficient unique objectives for ${difficulty} (tiers ${min}-${max}): need ${size*size}, found ${names.size}`);
+    }
 
-    const layout = size===5 ? generateDifficultyLayout() : magicLayout(size);
-    fillShortages(layout, tiers, size);
+    const ranks = size===5 ? generateDifficultyLayout() : magicLayout(size);
+    const layout = ranks.map(rank=>difficulty==='medium'
+        ? 1 + Math.round(24*(rank-1)/(size*size-1))
+        : min + narrowOffsets[size][rank-1]);
+    const substitutions = fillShortages(layout, tiers, size, (min+max)/2);
+    if(stats) stats.substitutions = substitutions;
+    // Preserve Medium's single pass. Tight pools can benefit from another
+    // candidate order without moving any tier or relaxing the profile.
+    const attempts = difficulty==='medium' ? 1 : 6;
+    let best;
+    for(let i=0;i<attempts;i++) {
+        const result = selectObjectives(layout, tiers, size);
+        if(!best || result.score<best.score) best=result;
+        if(best.score===0) break;
+    }
+    return best.board.map(goal=>goal.name);
+}
+
+function selectObjectives(layout, tiers, size) {
     const board = [];
+    const remaining = tiers.map(tier=>tier.slice());
+    let total = 0;
     for(const difficulty of layout) {
-        const tier = tiers[difficulty];
+        const tier = remaining[difficulty];
         let bestGoal, bestScore = Infinity;
         for(const candidate of shuffle(tier)) {
             const score = calculateSynergy(candidate, board.length, board, size);
@@ -185,8 +224,9 @@ function generateBoard(game, size = 5) {
         }
         board.push(bestGoal);
         tier.splice(tier.indexOf(bestGoal),1);
+        total+=bestScore;
     }
-    return board.map(goal=>goal.name);
+    return {board,score:total};
 }
 
 module.exports = { generateBoard };
