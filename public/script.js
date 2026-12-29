@@ -79,7 +79,7 @@ function cancelLongPress(){
 window.addEventListener('scroll',cancelLongPress,true);
 document.addEventListener('pointerdown',cancelLongPress,true);
 
-const squares=Array.from({length:25},(_,index)=>{
+function createSquare(_,index){
     const b=document.createElement('button'); b.className='square'; b.textContent=`Goal ${index+1}`; b.disabled=true;
     let touch=false, held=false;
     b.onselectstart=e=>e.preventDefault();
@@ -113,12 +113,24 @@ const squares=Array.from({length:25},(_,index)=>{
     b.onclick=e=>{
         // Ignore the release click until the next pointerdown. Keep keyboard activation.
         if(held && (e.detail!==0 || e.pointerType==='touch'))return;
+        const owners=state?.claims[index];
+        if(state?.mode==='lockout' && owners.length && !owners.includes(myId))return;
         socket.emit('toggleSquare',{index,revision:state?.revision});
     };
-    $('board').append(b); return b;
-});
+    return b;
+}
+let squares=[];
+function resizeBoard(length){
+    cancelLongPress();
+    squares=Array.from({length},createSquare);
+    $('board').replaceChildren(...squares);
+    $('board').style.setProperty('--columns',Math.ceil(Math.sqrt(length)));
+}
+resizeBoard(25);
 function render(){
     if(!state)return;
+    if(squares.length!==state.claims.length)resizeBoard(state.claims.length);
+    $('active-mode').textContent=state.gameId ? 'Active mode: '+(state.mode==='lockout'?'Lockout':'Standard') : '';
 $('board-title').textContent =
     gameNames[state.gameId] || 'Select a Game';
     const me=state.players.find(p=>p.id===myId), ready=!!me && socket.connected;
@@ -136,23 +148,26 @@ $('board-title').textContent =
         $('board').style.setProperty('--highlight-color',colors[me.color]);
     }
     if(!ready)cancelLongPress();
-    const counts=Object.fromEntries(state.players.map(p=>[p.id,0]));
     const byId=new Map(state.players.map(p=>[p.id,p]));
     state.claims.forEach((claims,i)=>{
-        const cs=claims.filter(id=>byId.has(id)); cs.forEach(id=>counts[id]++);
+        const cs=claims.filter(id=>byId.has(id));
         const b=squares[i]; b.textContent=state.goals[i]; b.disabled=!ready || !state.gameId;
         b.classList.toggle('highlighted',!!me && highlights.has(i));
         const shades=cs.map(id=>colors[byId.get(id).color] || '#555');
         b.style.background=shades.length===0?'':shades.length===1?shades[0]:`linear-gradient(135deg, ${shades.map((c,j)=>`${c} ${j*100/shades.length}% ${(j+1)*100/shades.length}%`).join(', ')})`;
         b.setAttribute('aria-pressed',String(cs.includes(myId))); b.title=cs.map(id=>byId.get(id).name).join(', ');
     });
-    $('progress').textContent=`${counts[myId]||0} / 25 completed`;
+    $('progress').textContent=`${me?.score||0} / ${squares.length} completed`;
+    const winner=byId.get(state.result?.winnerId);
+    const message=winner ? `${winner.name} wins!` : state.result?.draw ? 'Draw!' : '';
+    if($('result').textContent!==message) $('result').textContent=message;
     $('scores').replaceChildren();
-    [...state.players].sort((a,b)=>counts[b.id]-counts[a.id]).forEach(p=>{
+    [...state.players].sort((a,b)=>b.score-a.score).forEach(p=>{
         const row=document.createElement('div'); row.className='score-row'+(p.online?'':' score-offline');
         const dot=document.createElement('span'); dot.className='score-dot'; dot.style.background=colors[p.color];
         const name=document.createElement('span'); name.className='score-name'; name.textContent=p.name+(p.id===myId?' (you)':'')+(p.online?'':' · offline');
-        const score=document.createElement('strong'); score.textContent=counts[p.id]; row.append(dot,name,score); $('scores').append(row);
+        if(p===winner) name.append(' 🏆');
+        const score=document.createElement('strong'); score.textContent=p.score; row.append(dot,name,score); $('scores').append(row);
     });
     if(me && document.activeElement!==$('player-name')) $('player-name').value=me.name;
     $('palette').replaceChildren();
@@ -192,7 +207,14 @@ socket.on('state',data=>{
     render();
 });
 $('name-form').onsubmit=e=>{e.preventDefault();socket.emit('rename',$('player-name').value);$('player-name').blur();};
-$('generate-board').onclick=()=>{if(!state)return;const confirmed=state.claims.some(c=>c.length);if(confirmed&&!confirm('Generate a new board and reset everyone’s progress?'))return;socket.emit('generateBoard',{gameId:$('game-select').value,revision:state.revision,confirmed});};
+$('generate-board').onclick=()=>{
+    if(!state)return;
+    const confirmed=state.claims.some(c=>c.length);
+    if(confirmed&&!confirm('Generate a new board and reset everyone’s progress?'))return;
+    socket.emit('generateBoard',{
+        gameId:$('game-select').value, mode:$('game-mode').value, revision:state.revision, confirmed
+    });
+};
 
 // Serialize first-time identity creation across tabs where Web Locks is available.
 async function startConnection(){

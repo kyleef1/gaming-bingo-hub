@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gaming Bingo Hub</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
     <main class="workspace">
@@ -21,7 +21,9 @@
             </section>
             <section class="panel">
                 <h2>Scores</h2>
+                <div id="active-mode"></div>
                 <div id="scores"></div>
+                <div id="result" role="status"></div>
             </section>
             <section class="panel" id="player-controls">
                 <h2>Player</h2>
@@ -35,12 +37,17 @@
                 <h2>Game</h2>
                 <label for="game-select">Select game</label>
                 <select id="game-select"></select>
+                <label for="game-mode">Game Mode (next board)</label>
+                <select id="game-mode">
+                    <option value="standard">Standard</option>
+                    <option value="lockout">Lockout</option>
+                </select>
                 <button id="generate-board" type="button">Generate Board</button>
             </section>
             <div id="connection" role="status">Disconnected</div>
         </aside>
     </main>
     <script src="/socket.io/socket.io.js"></script>
-    <script src="script.js?v=3"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>

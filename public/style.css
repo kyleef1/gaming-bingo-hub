@@ -26,7 +26,7 @@ button, select { font: inherit; }
 
 #board {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--columns, 5), minmax(0, 1fr));
     gap: 5px;
 }
 .square {
@@ -104,6 +104,9 @@ select {
 .score-name { flex:1; overflow-wrap:anywhere; }
 .score-offline { opacity:.6; }
 #scores { display:grid; gap:6px; }
+#active-mode { font-size:13px; color:#c5c8d0; }
+#result { font-size:14px; color:#ecd18c; overflow-wrap:anywhere; }
+#active-mode:empty, #result:empty { display:none; }
 #notice { margin:0; color:#e9b56b; font-size:12px; }
 #notice:empty { display:none; }
 #connection { color:#a6aab4; font-size:12px; }

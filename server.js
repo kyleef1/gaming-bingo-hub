@@ -15,14 +15,31 @@ const gamesDirectory = path.join(__dirname, 'games');
 const games = fs.readdirSync(gamesDirectory).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(gamesDirectory,f),'utf8')));
 const colors = {blue:'#3478c7',red:'#c74444',green:'#32935c',yellow:'#a48024',purple:'#8054bd',pink:'#b64c83',orange:'#b96928',cyan:'#23858e',white:'#777d87',grey:'#4c5361'};
 const players = new Map();
-let boardState = Array.from({length:25},()=>[]);
 let selectedGame = null;
 let boardGoals = Array.from({length:25},(_,i)=>`Goal ${i+1}`);
+let boardState = boardGoals.map(()=>[]);
+let mode = 'standard';
 let revision = 0;
 let boardCreatedAt = null;
+function lockoutResult(roster, remaining) {
+    if(roster.length < 2) return null;
+    const [leader, runnerUp] = [...roster].sort((a,b)=>b.score-a.score);
+    // The closest opponent could still claim every remaining objective.
+    if(leader.score > runnerUp.score + remaining) return {winnerId:leader.id};
+    return remaining === 0 ? {draw:true} : null;
+}
 function publish() {
+    // Keep offline players in contention until the next board.
+    const scores = new Map([...players.keys()].map(id=>[id,0]));
+    let remaining = 0;
+    for(const claims of boardState) {
+        if(!claims.length) remaining++;
+        for(const id of claims) scores.set(id, scores.get(id)+1);
+    }
+    const roster = [...players.values()].map(({token,...p})=>({...p, score:scores.get(p.id)}));
     io.emit('state', {
-        players:[...players.values()].map(({token,...p})=>p),
+        players:roster, mode,
+        result:mode==='lockout' ? lockoutResult(roster, remaining) : null,
         claims:boardState, gameId:selectedGame, goals:boardGoals, revision,
         boardCreatedAt, serverNow:Date.now()
     });
@@ -58,17 +75,21 @@ io.on('connection', socket => {
     });
     socket.on('toggleSquare', data=>{
         const id=socket.data.playerId;
-        if(!players.has(id) || !selectedGame || !data || data.revision!==revision || !Number.isInteger(data.index) || data.index<0 || data.index>=25) return;
+        if(!players.has(id) || !selectedGame || !data || data.revision!==revision || !Number.isInteger(data.index) || data.index<0 || data.index>=boardState.length) return;
         const claims=boardState[data.index];
+        if(mode==='lockout' && claims.length && claims[0]!==id) return;
         boardState[data.index]=claims.includes(id)?claims.filter(x=>x!==id):[...claims,id]; publish();
     });
     socket.on('generateBoard', data=>{
         if(!players.has(socket.data.playerId) || !data || data.revision!==revision) return;
         const game=games.find(g=>g.id===data.gameId); if(!game)return;
+        const {mode:nextMode='standard'}=data;
+        if(nextMode!=='standard' && nextMode!=='lockout') return;
         if(boardState.some(c=>c.length) && data.confirmed!==true) {socket.emit('notice','Confirm the reset before generating.');return;}
         const goals=generateBoard(game);
         boardCreatedAt=Date.now();
-        selectedGame=game.id; boardGoals=goals; boardState=Array.from({length:25},()=>[]); revision++;
+        mode=nextMode;
+        selectedGame=game.id; boardGoals=goals; boardState=goals.map(()=>[]); revision++;
         for(const [id,p] of players) if(!p.online) players.delete(id);
         publish();
     });
