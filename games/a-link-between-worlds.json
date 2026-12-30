@@ -2338,6 +2338,618 @@
         "explore",
         "maiamai"
       ]
+    },
+    {
+      "name": "All Hyrule Maiamais",
+      "difficulty": 18,
+      "types": [
+        "maiamai"
+      ]
+    },
+    {
+      "name": "All Lorule Maiamais",
+      "difficulty": 22,
+      "types": [
+        "maiamai"
+      ]
+    },
+    {
+      "name": "All Death Mountain Maiamais in Both Worlds",
+      "difficulty": 17,
+      "types": [
+        "maiamai",
+        "ice",
+        "hera"
+      ]
+    },
+    {
+      "name": "All Maiamais in Lake Hylia and Lorule Lake",
+      "difficulty": 16,
+      "types": [
+        "maiamai",
+        "turtle"
+      ]
+    },
+    {
+      "name": "All Desert and Misery Mire Maiamais",
+      "difficulty": 17,
+      "types": [
+        "maiamai",
+        "desert"
+      ]
+    },
+    {
+      "name": "All Maiamais in 5 Map Regions",
+      "difficulty": 19,
+      "types": [
+        "maiamai"
+      ]
+    },
+    {
+      "name": "60 Maiamais",
+      "difficulty": 19,
+      "types": [
+        "maiamai"
+      ]
+    },
+    {
+      "name": "90 Maiamais",
+      "difficulty": 24,
+      "types": [
+        "maiamai"
+      ]
+    },
+    {
+      "name": "All 4 Nice Rods",
+      "difficulty": 19,
+      "types": [
+        "maiamai",
+        "ownership",
+        "fire rod",
+        "ice rod",
+        "sand rod",
+        "tornado rod"
+      ]
+    },
+    {
+      "name": "7 Nice Items",
+      "difficulty": 22,
+      "types": [
+        "maiamai",
+        "ownership"
+      ]
+    },
+    {
+      "name": "8 Nice Items",
+      "difficulty": 23,
+      "types": [
+        "maiamai",
+        "ownership"
+      ]
+    },
+    {
+      "name": "Master Sword Lv. 3 and Stamina Scroll",
+      "difficulty": 22,
+      "types": [
+        "ore",
+        "ice"
+      ]
+    },
+    {
+      "name": "Master Sword Lv. 3 and Super Net",
+      "difficulty": 23,
+      "types": [
+        "ore",
+        "tower"
+      ]
+    },
+    {
+      "name": "Blue Mail and 5 Bottles",
+      "difficulty": 19,
+      "types": [
+        "swamp",
+        "bottles"
+      ]
+    },
+    {
+      "name": "Stamina Scroll and 5 Nice Items",
+      "difficulty": 20,
+      "types": [
+        "ice",
+        "maiamai",
+        "ownership"
+      ]
+    },
+    {
+      "name": "Titan’s Mitt and 60 Maiamais",
+      "difficulty": 21,
+      "types": [
+        "desert",
+        "maiamai"
+      ]
+    },
+    {
+      "name": "100% Dark Palace",
+      "difficulty": 15,
+      "types": [
+        "dark",
+        "dungeon",
+        "ore",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Skull Woods",
+      "difficulty": 15,
+      "types": [
+        "skull",
+        "dungeon",
+        "ore",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Thieves’ Hideout",
+      "difficulty": 14,
+      "types": [
+        "thief",
+        "dungeon",
+        "ore",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Swamp Palace",
+      "difficulty": 17,
+      "types": [
+        "swamp",
+        "dungeon",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Turtle Rock",
+      "difficulty": 16,
+      "types": [
+        "turtle",
+        "dungeon",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Desert Palace",
+      "difficulty": 18,
+      "types": [
+        "desert",
+        "dungeon",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Ice Ruins",
+      "difficulty": 18,
+      "types": [
+        "ice",
+        "dungeon",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "All Weather Vanes and 50 Maiamais",
+      "difficulty": 22,
+      "types": [
+        "vanes",
+        "maiamai"
+      ]
+    },
+    {
+      "name": "Traverse 15 Distinct World Cracks",
+      "difficulty": 18,
+      "types": [
+        "explore"
+      ]
+    },
+    {
+      "name": "Traverse 20 Distinct World Cracks",
+      "difficulty": 21,
+      "types": [
+        "explore"
+      ]
+    },
+    {
+      "name": "Obtain 5 Gold Rupees",
+      "difficulty": 15,
+      "types": [
+        "chests",
+        "rupees"
+      ]
+    },
+    {
+      "name": "24 Heart Pieces",
+      "difficulty": 23,
+      "types": [
+        "pieces",
+        "hearts"
+      ]
+    },
+    {
+      "name": "16 Heart Pieces",
+      "difficulty": 17,
+      "types": [
+        "pieces",
+        "hearts"
+      ]
+    },
+    {
+      "name": "All 4 Master Ore and 20 Heart Pieces",
+      "difficulty": 24,
+      "types": [
+        "ore",
+        "pieces",
+        "hearts"
+      ]
+    },
+    {
+      "name": "All 5 Minigame Heart Pieces",
+      "difficulty": 16,
+      "types": [
+        "pieces",
+        "hearts",
+        "cucco",
+        "octoball",
+        "hotfoot",
+        "rush"
+      ]
+    },
+    {
+      "name": "Both Rupee Rush Heart Pieces",
+      "difficulty": 12,
+      "types": [
+        "pieces",
+        "hearts",
+        "rush"
+      ]
+    },
+    {
+      "name": "Cucco Ranch and Octoball Derby Heart Pieces",
+      "difficulty": 13,
+      "types": [
+        "pieces",
+        "hearts",
+        "cucco",
+        "octoball"
+      ]
+    },
+    {
+      "name": "Hyrule Hotfoot and Octoball Derby Heart Pieces",
+      "difficulty": 13,
+      "types": [
+        "pieces",
+        "hearts",
+        "hotfoot",
+        "octoball"
+      ]
+    },
+    {
+      "name": "All 5 Minigame Heart Pieces and Super Lamp",
+      "difficulty": 20,
+      "types": [
+        "pieces",
+        "hearts",
+        "cucco",
+        "octoball",
+        "hotfoot",
+        "rush",
+        "tower"
+      ]
+    },
+    {
+      "name": "Bee Badge and Super Net",
+      "difficulty": 19,
+      "types": [
+        "bee",
+        "tower"
+      ]
+    },
+    {
+      "name": "5 Bottled Fairies",
+      "difficulty": 19,
+      "types": [
+        "bottles"
+      ]
+    },
+    {
+      "name": "All 4 Potion Types and a Fairy Simultaneously",
+      "difficulty": 20,
+      "types": [
+        "bottles",
+        "potion",
+        "materials"
+      ]
+    },
+    {
+      "name": "Super Lamp and 20 Heart Pieces",
+      "difficulty": 23,
+      "types": [
+        "tower",
+        "pieces",
+        "hearts"
+      ]
+    },
+    {
+      "name": "Super Net and 5 Bottles",
+      "difficulty": 21,
+      "types": [
+        "tower",
+        "bottles"
+      ]
+    },
+    {
+      "name": "Stamina Scroll and All Weather Vanes",
+      "difficulty": 22,
+      "types": [
+        "ice",
+        "vanes"
+      ]
+    },
+    {
+      "name": "Titan’s Mitt and 20 Heart Pieces",
+      "difficulty": 22,
+      "types": [
+        "desert",
+        "pieces",
+        "hearts"
+      ]
+    },
+    {
+      "name": "Blue Mail and 75 Maiamais",
+      "difficulty": 23,
+      "types": [
+        "swamp",
+        "maiamai"
+      ]
+    },
+    {
+      "name": "Master Sword Lv. 3 and All 5 Minigame Heart Pieces",
+      "difficulty": 23,
+      "types": [
+        "ore",
+        "pieces",
+        "hearts",
+        "cucco",
+        "octoball",
+        "hotfoot",
+        "rush"
+      ]
+    },
+    {
+      "name": "5,000 Rupees and 6 Nice Items",
+      "difficulty": 23,
+      "types": [
+        "rupees",
+        "maiamai",
+        "ownership"
+      ]
+    },
+    {
+      "name": "15 Hearts and Complete Advanced Treacherous Tower",
+      "difficulty": 23,
+      "types": [
+        "hearts",
+        "tower"
+      ]
+    },
+    {
+      "name": "100% Dark Palace and Skull Woods",
+      "difficulty": 20,
+      "types": [
+        "dark",
+        "skull",
+        "dungeon",
+        "ore",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Thieves’ Hideout and Desert Palace",
+      "difficulty": 21,
+      "types": [
+        "thief",
+        "desert",
+        "dungeon",
+        "ore",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Swamp Palace and Turtle Rock",
+      "difficulty": 22,
+      "types": [
+        "swamp",
+        "turtle",
+        "dungeon",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Ice Ruins and Tower of Hera",
+      "difficulty": 20,
+      "types": [
+        "ice",
+        "hera",
+        "dungeon",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% Any 3 Lorule Dungeons",
+      "difficulty": 23,
+      "types": [
+        "dungeon",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "100% All 3 Pendant Dungeons",
+      "difficulty": 11,
+      "types": [
+        "pendants",
+        "dungeon",
+        "eastern",
+        "gales",
+        "hera",
+        "compass",
+        "bigkey"
+      ]
+    },
+    {
+      "name": "6 Lorule Dungeon Compasses and Rescue 4 Sages",
+      "difficulty": 22,
+      "types": [
+        "compass",
+        "dungeon"
+      ]
+    },
+    {
+      "name": "Rescue 5 Sages and Stamina Scroll",
+      "difficulty": 22,
+      "types": [
+        "dungeon",
+        "ice"
+      ]
+    },
+    {
+      "name": "Rescue 4 Sages and Super Net",
+      "difficulty": 22,
+      "types": [
+        "dungeon",
+        "tower"
+      ]
+    },
+    {
+      "name": "Hylian Shield, Blue Mail and Master Sword Lv. 2",
+      "difficulty": 19,
+      "types": [
+        "equipment",
+        "swamp",
+        "ore"
+      ]
+    },
+    {
+      "name": "Hylian Shield, Red Mail and Master Sword Lv. 3",
+      "difficulty": 25,
+      "types": [
+        "equipment",
+        "castle",
+        "ore"
+      ]
+    },
+    {
+      "name": "Super Lamp and All 4 Master Ore",
+      "difficulty": 23,
+      "types": [
+        "tower",
+        "ore"
+      ]
+    },
+    {
+      "name": "Super Net and 7 Nice Items",
+      "difficulty": 24,
+      "types": [
+        "tower",
+        "maiamai",
+        "ownership"
+      ]
+    },
+    {
+      "name": "Stamina Scroll and All 4 Nice Rods",
+      "difficulty": 22,
+      "types": [
+        "ice",
+        "maiamai",
+        "ownership",
+        "fire rod",
+        "ice rod",
+        "sand rod",
+        "tornado rod"
+      ]
+    },
+    {
+      "name": "Titan’s Mitt, Blue Mail and 5 Nice Items",
+      "difficulty": 22,
+      "types": [
+        "desert",
+        "swamp",
+        "maiamai",
+        "ownership"
+      ]
+    },
+    {
+      "name": "Master Sword Lv. 3 and 16 Hearts",
+      "difficulty": 23,
+      "types": [
+        "ore",
+        "hearts"
+      ]
+    },
+    {
+      "name": "18 Hearts and 5 Bottles",
+      "difficulty": 24,
+      "types": [
+        "hearts",
+        "bottles"
+      ]
+    },
+    {
+      "name": "16 Hearts and All Weather Vanes",
+      "difficulty": 23,
+      "types": [
+        "hearts",
+        "vanes"
+      ]
+    },
+    {
+      "name": "All 4 Master Ore and 90 Maiamais",
+      "difficulty": 25,
+      "types": [
+        "ore",
+        "maiamai"
+      ]
+    },
+    {
+      "name": "5 Bottles and 8 Nice Items",
+      "difficulty": 24,
+      "types": [
+        "bottles",
+        "maiamai",
+        "ownership"
+      ]
+    },
+    {
+      "name": "Have 9,999 Rupees",
+      "difficulty": 23,
+      "types": [
+        "rupees"
+      ]
+    },
+    {
+      "name": "Complete Advanced Treacherous Tower Without Bottle Use or Automatic Fairy Revival",
+      "difficulty": 19,
+      "types": [
+        "tower"
+      ]
     }
   ]
 }

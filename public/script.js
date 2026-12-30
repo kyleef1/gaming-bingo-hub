@@ -81,6 +81,7 @@ document.addEventListener('pointerdown',cancelLongPress,true);
 
 function createSquare(_,index){
     const b=document.createElement('button'); b.className='square'; b.disabled=true;
+    b.append(document.createElement('span'));
     const {revision, boardSize}=state;
     const current=()=>squares[index]===b && !b.disabled;
     let touch=false, pointerStarted=false;
@@ -134,18 +135,34 @@ function rebuildBoard(){
     $('board').style.setProperty('--columns',state.boardSize);
     $('board-viewport').scrollLeft=0;
 }
-// Preserve a readable font and expand only boards whose labels need more room.
+// Measure wrapped labels independently so one long goal cannot resize the grid.
 function fitBoard(){
     if(!squares.length)return;
     const board=$('board');
     board.style.minWidth='';
-    const width=board.clientWidth;
-    for(let extra=0;extra<64;extra+=4){
-        if(!squares.some(b=>b.scrollHeight>b.clientHeight))break;
-        board.style.minWidth=(width+(extra+4)*state.boardSize)+'px';
+    for(const b of squares)b.style.fontSize='';
+    const style=getComputedStyle(squares[0]);
+    const padding=2*parseFloat(style.paddingTop);
+    const oversized=b=>b.firstChild.offsetHeight>b.clientHeight-padding ||
+        b.firstChild.scrollWidth>b.clientWidth-padding;
+    let pending=squares.filter(oversized);
+    // On narrow phones preserve horizontal panning at a readable type size.
+    if(pending.length && matchMedia('(max-width: 760px)').matches){
+        const width=board.clientWidth;
+        for(let extra=4;pending.length && extra<=64;extra+=4){
+            board.style.minWidth=(width+extra*state.boardSize)+'px';
+            pending=pending.filter(oversized);
+        }
+    }
+    let size=parseFloat(style.fontSize);
+    while(pending.length && size>8){
+        size=Math.max(8,size-0.5);
+        for(const b of pending)b.style.fontSize=size+'px';
+        pending=pending.filter(oversized);
     }
 }
 window.addEventListener('resize',fitBoard);
+new ResizeObserver(fitBoard).observe($('board-viewport'));
 function render(){
     if(!state)return;
     const mode=state.mode==='lockout'?'Lockout':'Standard';
@@ -171,7 +188,7 @@ function render(){
     const byId=new Map(state.players.map(p=>[p.id,p]));
     state.claims.forEach((claims,i)=>{
         const cs=claims.filter(id=>byId.has(id));
-        const b=squares[i]; b.textContent=state.goals[i] ?? ''; b.disabled=!ready || !state.gameId;
+        const b=squares[i]; b.firstChild.textContent=state.goals[i] ?? ''; b.disabled=!ready || !state.gameId;
         b.classList.toggle('highlighted',!!me && highlights.has(i));
         const shades=cs.map(id=>colors[byId.get(id).color] || '#555');
         b.style.background=shades.length===0?'':shades.length===1?shades[0]:`linear-gradient(135deg, ${shades.map((c,j)=>`${c} ${j*100/shades.length}% ${(j+1)*100/shades.length}%`).join(', ')})`;
