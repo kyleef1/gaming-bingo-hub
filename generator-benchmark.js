@@ -36,6 +36,7 @@ function benchmark(game,n,difficulty) {
     const goals = new Map(game.goals.map(g=>[g.name,g]));
     const lines = linesFor(n);
     const deviations = lines.map(()=>({sum:0,max:0}));
+    const objectives = new Set();
     const orders = new Set(), sets = new Set(), layouts = new Set();
     const errors = {length:0, duplicates:0, invalid:0, failures:0};
     let total=0, synergy=0, maxSynergy=0, ms=0, valid=0;
@@ -61,6 +62,7 @@ function benchmark(game,n,difficulty) {
             errors.invalid++;continue;
         }
         valid++;
+        for(const name of names) objectives.add(name);
         orders.add(JSON.stringify(names));
         sets.add(JSON.stringify([...names].sort()));
         const tiers=board.map(g=>g.difficulty);
@@ -93,6 +95,7 @@ function benchmark(game,n,difficulty) {
     return {game:game.id,n,difficulty,valid,...errors,lowest,highest,mean:fixed(total/(valid*n*n)),
         rows:stats[0],cols:stats[1],diags:stats[2],synergy:fixed(synergy/valid)+'/'+maxSynergy,
         perPair:Number((synergy/(valid*pairs)).toFixed(7)),substitutions,changed:reference?changed:null,
+        objectives:objectives.size,eligible:game.goals.filter(g=>g.difficulty>=min && g.difficulty<=max).length,
         ms:fixed(ms),orders:orders.size,sets:sets.size,layouts:layouts.size};
 }
 

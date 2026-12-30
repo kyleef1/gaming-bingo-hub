@@ -26,6 +26,7 @@ async function join(token){
         transports:['websocket'],forceNew:true,reconnection:false
     });
     clients.add(socket);
+    socket.on('gameList',games=>socket.games=games);
     socket.on('connect',()=>socket.emit('join',token));
     socket.on('identity',id=>socket.player=id);
     socket.on('state',s=>socket.board=s);
@@ -44,12 +45,13 @@ after(async()=>{
 function request(overrides={}){
     return {revision:a.board.revision,gameId:game.id,confirmed:true,...overrides};
 }
-async function generate(boardSize,difficulty,mode){
-    const data=request({boardSize,difficulty,mode});
+async function generate(boardSize,difficulty,mode,gameId=game.id){
+    const data=request({boardSize,difficulty,mode,gameId});
     const both=[a,b].map(c=>next(c,'state',s=>s.revision===data.revision+1));
     a.emit('generateBoard',data);
     const [s,other]=await Promise.all(both);
     assert.deepEqual(s,other);
+    assert.equal(s.gameId,gameId);
     assert.equal(s.result,null);
     assert.equal(s.claims.length,s.boardSize**2);
     assert.ok(s.claims.every(cell=>!cell.length));
@@ -64,14 +66,30 @@ async function toggle(socket,index){
     return s;
 }
 
-test('legacy request defaults and all sizes, profiles and modes sync across transitions',async()=>{
-    const initial=await generate();
+test('OoT versions are distinct and switching games synchronizes both clients',async()=>{
+    assert.deepEqual(a.games,b.games);
+    const n64=require('./games/oot-n64.json');
+    const hd=require('./games/oot-hd.json');
+    assert.deepEqual(a.games.find(g=>g.id==='oot-n64'),
+        {id:'oot-n64',name:'Ocarina of Time',platform:'Nintendo 64'});
+    assert.equal(a.games.find(g=>g.id==='oot-hd').name,'Ocarina of Time HD');
+    assert.equal(new Set(n64.goals.map(g=>g.name)).size,359);
+    for(const pool of [hd,n64,hd]){
+        const board=await generate(5,'medium','standard',pool.id);
+        assert.ok(board.goals.every(name=>pool.goals.some(g=>g.name===name)));
+        await toggle(b,0);
+    }
+});
+
+for(const selected of [game,require('./games/oot-n64.json')]){
+test(selected.id+' defaults and all sizes, profiles and modes sync across transitions',async()=>{
+    const initial=await generate(undefined,undefined,undefined,selected.id);
     assert.equal(initial.boardSize,5);
     assert.equal(initial.difficulty,'medium');
-    const pool=new Map(game.goals.map(g=>[g.name,g.difficulty]));
+    const pool=new Map(selected.goals.map(g=>[g.name,g.difficulty]));
     for(const size of [3,6,4,5]) for(const [profile,min,max] of [['easy',1,15],['medium',1,25],['hard',11,25]]){
         for(const mode of ['standard','lockout']){
-            const s=await generate(size,profile,mode);
+            const s=await generate(size,profile,mode,selected.id);
             assert.deepEqual([s.boardSize,s.difficulty,s.mode],[size,profile,mode]);
             assert.equal(s.goals.length,size*size);
             assert.equal(new Set(s.goals).size,size*size);
@@ -89,6 +107,8 @@ test('legacy request defaults and all sizes, profiles and modes sync across tran
         }
     }
 });
+
+}
 
 for(const [size,threshold] of [[3,5],[4,9],[5,13],[6,19]]){
     test(size+'x'+size+' Lockout threshold, post-win play and reversal',async()=>{

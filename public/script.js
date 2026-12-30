@@ -230,7 +230,12 @@ socket.on('state',data=>{
     state=data;
     if(changed){
         rebuildBoard();
-        if(data.gameId) $('game-select').value=data.gameId;
+        if(data.gameId) {
+            $('game-select').value=data.gameId;
+            $('game-mode').value=data.mode;
+            $('board-size').value=data.boardSize;
+            $('difficulty').value=data.difficulty;
+        }
     }
     syncTimer(data);
     render();
